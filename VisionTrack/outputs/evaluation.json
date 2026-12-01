@@ -1,0 +1,88 @@
+{
+  "input_video": "/Users/foluaderibigbe/Documents/OTU/Computer Vision/Project/VisionTrack/data/sample_video.mp4",
+  "frames_processed": 150,
+  "source_fps": 29.966,
+  "frame_size": [
+    640,
+    360
+  ],
+  "mean_processing_ms": 11.443069213613247,
+  "p95_processing_ms": 15.982323413481934,
+  "processing_fps": 87.38914196292285,
+  "loop_wall_seconds": 1.8972307090298273,
+  "wall_fps": 79.06260387104128,
+  "mean_active_features": 197.97333333333333,
+  "total_feature_ids": 257,
+  "attempted_track_transitions": 29498,
+  "accepted_track_transitions": 29439,
+  "weighted_retention": 0.9979998643975863,
+  "config": {
+    "max_corners": 200,
+    "quality_level": 0.01,
+    "min_distance": 10,
+    "block_size": 7,
+    "gaussian_size": 5,
+    "gaussian_sigma": 1.2,
+    "window_size": 21,
+    "pyramid_levels": 3,
+    "forward_backward_threshold": 1.0,
+    "redetect_interval": 10,
+    "trail_length": 30
+  },
+  "numerical_comparisons": [
+    {
+      "component": "Convolution",
+      "mae": 0.0,
+      "max_error": 0.0,
+      "passed": true
+    },
+    {
+      "component": "Gaussian blur",
+      "mae": 1.6930026053913533e-14,
+      "max_error": 1.4210854715202004e-13,
+      "passed": true
+    },
+    {
+      "component": "Sobel X",
+      "mae": 0.0,
+      "max_error": 0.0,
+      "passed": true
+    },
+    {
+      "component": "Sobel Y",
+      "mae": 0.0,
+      "max_error": 0.0,
+      "passed": true
+    },
+    {
+      "component": "Pyramid level 1",
+      "mae": 0.0,
+      "max_error": 0.0,
+      "passed": true
+    },
+    {
+      "component": "Pyramid level 2",
+      "mae": 0.0,
+      "max_error": 0.0,
+      "passed": true
+    },
+    {
+      "component": "Pyramid level 3",
+      "mae": 0.0,
+      "max_error": 0.0,
+      "passed": true
+    }
+  ],
+  "versions": {
+    "opencv": "5.0.0",
+    "numpy": "2.5.2"
+  },
+  "timing_definition": "Processing includes smoothing, Sobel, tracking, drawing; excludes video I/O and final exports.",
+  "retention_definition": "Accepted transitions / attempted transitions, with forward-backward checking; not ground-truth accuracy.",
+  "artifacts": {
+    "video": "tracked_video.mp4",
+    "preview": "tracking_preview.gif",
+    "metrics": "tracking_metrics.csv",
+    "overview": "comparisons/pipeline_overview.png"
+  }
+}
