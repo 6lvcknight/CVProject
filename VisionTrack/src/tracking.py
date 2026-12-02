@@ -5,6 +5,8 @@ from dataclasses import asdict, dataclass
 import cv2
 import numpy as np
 from .filters import gaussian_blur
+from .pyramids import gaussian_pyramid
+from .gradients import sobel_gradients
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,138 @@ def preprocess(frame, config=None):
     return np.clip(np.rint(smooth), 0, 255).astype(np.uint8)
 
 
+def _sample_window(image, center, offsets_x, offsets_y):
+    x = center[0] + offsets_x
+    y = center[1] + offsets_y
+    height, width = image.shape
+    if (np.any(x < 0) or np.any(x > width - 1)
+            or np.any(y < 0) or np.any(y > height - 1)):
+        return None
+
+    x0 = np.floor(x).astype(np.intp)
+    y0 = np.floor(y).astype(np.intp)
+    x1 = np.minimum(x0 + 1, width - 1)
+    y1 = np.minimum(y0 + 1, height - 1)
+    wx = x - x0
+    wy = y - y0
+    return ((1 - wx) * (1 - wy) * image[y0, x0]
+            + wx * (1 - wy) * image[y0, x1]
+            + (1 - wx) * wy * image[y1, x0]
+            + wx * wy * image[y1, x1])
+
+
+def track_features_lk(previous_gray, current_gray, previous_points,
+                      window_size=21, pyramid_levels=3,
+                      max_iterations=30, epsilon=0.01):
+    # Normalize the Shi-Tomasi points to an (N, 2) array.
+    previous_points = np.asarray(previous_points, dtype=np.float32).reshape(-1, 2)
+    if previous_points.shape[0] == 0:
+        return np.empty((0, 1, 2), dtype=np.float32), np.empty((0,), dtype=np.uint8)
+    
+    # Build matching image pyramids.
+    previous_pyramid = gaussian_pyramid(previous_gray, levels=pyramid_levels+1)
+    current_pyramid = gaussian_pyramid(current_gray, levels=pyramid_levels+1)
+    
+    # Precompute template gradients for the normal equations.
+    previous_gradients = [
+        sobel_gradients(level_image)
+        for level_image in previous_pyramid
+    ]
+
+    # Validate the iterative-refinement controls.
+    if not isinstance(max_iterations, (int, np.integer)) or max_iterations < 1:
+        raise ValueError("max_iterations must be a positive integer")
+    if not np.isfinite(epsilon) or epsilon <= 0:
+        raise ValueError("epsilon must be positive and finite")
+
+    # Prepare the window offsets and output arrays.
+    radius = window_size // 2
+    axis = np.arange(-radius, radius + 1, dtype=np.float64)
+    offsets_x, offsets_y = np.meshgrid(axis, axis)
+
+    current_points = previous_points.reshape(-1, 1, 2).copy()
+    statuses = np.zeros(len(previous_points), dtype=np.uint8)
+    coarsest_level = len(previous_pyramid) - 1
+
+    # Track each feature from the coarsest available level to level 0.
+    for i, point in enumerate(previous_points):
+        flow = np.zeros(2, dtype=np.float64)
+        valid = True
+        finest_level_succeeded = False
+
+        # Scale the flow as each estimate moves to a finer level.
+        for level in range(coarsest_level, -1, -1):
+            if level < coarsest_level:
+                flow *= 2.0
+
+            point_at_level = point / (2.0 ** level)
+            x, y = np.rint(point_at_level).astype(int)
+            y0, y1 = y - radius, y + radius + 1
+            x0, x1 = x - radius, x + radius + 1
+            height, width = previous_pyramid[level].shape
+
+            if (x0 < 0 or y0 < 0 or x1 > width or y1 > height):
+                if level == 0:
+                    valid = False
+                    break
+                continue
+
+            # Form the local structure tensor from the template gradients.
+            previous_window = previous_pyramid[level][y0:y1, x0:x1]
+            ix, iy = previous_gradients[level]
+            ix_window = ix[y0:y1, x0:x1]
+            iy_window = iy[y0:y1, x0:x1]
+            matrix = np.array([
+                [np.sum(ix_window * ix_window), np.sum(ix_window * iy_window)],
+                [np.sum(ix_window * iy_window), np.sum(iy_window * iy_window)],
+            ])
+            eigenvalues = np.linalg.eigvalsh(matrix)
+            if eigenvalues[0] <= max(1e-6, eigenvalues[1] * 1e-6):
+                if level == 0:
+                    valid = False
+                    break
+                continue
+
+            # Update flow until convergence, failure, or the iteration limit.
+            level_valid = True
+            for _ in range(max_iterations):
+                current_window = _sample_window(
+                    current_pyramid[level], np.array([x, y]) + flow,
+                    offsets_x, offsets_y)
+                if current_window is None:
+                    valid = False
+                    level_valid = False
+                    break
+
+                temporal_difference = current_window - previous_window
+                vector = np.array([
+                    np.sum(ix_window * temporal_difference),
+                    np.sum(iy_window * temporal_difference),
+                ])
+                delta = -np.linalg.solve(matrix, vector)
+                if not np.isfinite(delta).all():
+                    valid = False
+                    level_valid = False
+                    break
+                flow += delta
+                if np.linalg.norm(delta) <= epsilon:
+                    break
+
+            if not valid:
+                break
+            if level == 0:
+                finest_level_succeeded = level_valid
+
+        # Keep the estimate only if level 0 produced a valid in-frame point.
+        final_point = point + flow
+        if (valid and finest_level_succeeded
+                and 0 <= final_point[0] < previous_gray.shape[1]
+                and 0 <= final_point[1] < previous_gray.shape[0]):
+            current_points[i, 0] = final_point
+            statuses[i] = 1
+
+    return current_points, statuses
+
 class FeatureTracker:
     """Tracks keep stable IDs until rejected; new corners get fresh IDs.
 
@@ -98,20 +232,17 @@ class FeatureTracker:
         if self.previous is not None and self.tracks:
             ids = list(self.tracks)
             old = np.float32([self.tracks[i][-1] for i in ids]).reshape(-1, 1, 2)
-            lk = dict(winSize=(c.window_size, c.window_size), maxLevel=c.pyramid_levels,
-                      criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01))
-            new, forward_status, _ = cv2.calcOpticalFlowPyrLK(self.previous, gray, old, None, **lk)
+            new, forward_status = track_features_lk(self.previous, gray, old, window_size=c.window_size, pyramid_levels=c.pyramid_levels)
             keep = np.zeros(len(ids), dtype=bool)
             fb = np.full(len(ids), np.inf)
             if new is not None and forward_status is not None:
-                # Only feed valid forward results back into LK; invalid outputs
-                # can be undefined, and must not enter the backward calculation.
+                # Only feed valid forward results back into LK;
                 valid = ((forward_status.ravel() == 1)
                          & np.isfinite(new.reshape(-1, 2)).all(axis=1))
                 indices = np.flatnonzero(valid)
                 if len(indices):
-                    back, backward_status, _ = cv2.calcOpticalFlowPyrLK(
-                        gray, self.previous, new[indices], None, **lk)
+                    back, backward_status = track_features_lk(
+                        gray, self.previous, new[indices], window_size=c.window_size, pyramid_levels=c.pyramid_levels)
                     if back is not None and backward_status is not None:
                         fb[indices] = np.linalg.norm((back - old[indices]).reshape(-1, 2), axis=1)
                         xy = new[indices].reshape(-1, 2)
