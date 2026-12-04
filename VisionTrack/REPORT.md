@@ -38,7 +38,7 @@ reference flips its asymmetric kernel because `filter2D` correlates. Sobel
 derivatives use matching signs; pyramid comparisons use identical binomial
 weights and sampling. The pass tolerance is absolute 1e-9 plus relative 1e-12.
 
-Environment measured: OpenCV 5.0.0, NumPy 2.5.2.
+Environment measured: OpenCV 5.0.0, NumPy 2.5.3.
 These values describe the recorded execution, rather than every supported
 environment. The notebooks and JSON contain the run's actual settings.
 
@@ -47,7 +47,7 @@ environment. The notebooks and JSON contain the run's actual settings.
 | Component | MAE | Max error | Passed |
 |---|---:|---:|:---:|
 | Convolution | 0.000e+00 | 0.000e+00 | Yes |
-| Gaussian blur | 1.693e-14 | 1.421e-13 | Yes |
+| Gaussian blur | 1.620e-14 | 1.137e-13 | Yes |
 | Sobel X | 0.000e+00 | 0.000e+00 | Yes |
 | Sobel Y | 0.000e+00 | 0.000e+00 | Yes |
 | Pyramid level 1 | 0.000e+00 | 0.000e+00 | Yes |
@@ -63,15 +63,15 @@ agreement under matched conventions, not perceptual quality or object identity.
 | Measurement | Recorded result |
 |---|---:|
 | Frames processed | 150 |
-| Mean active features | 197.97 |
-| Feature IDs created | 257 |
-| Accepted transitions | 29439 |
-| Attempted transitions | 29498 |
-| Weighted retention | 99.80% |
-| Mean processing time | 11.44 ms/frame |
-| 95th percentile processing time | 15.98 ms/frame |
-| Processing throughput | 87.39 frames/s |
-| Wall-loop throughput | 79.06 frames/s |
+| Mean active features | 188.55 |
+| Feature IDs created | 436 |
+| Accepted transitions | 27846 |
+| Attempted transitions | 28091 |
+| Weighted retention | 99.13% |
+| Mean processing time | 1883.01 ms/frame |
+| 95th percentile processing time | 2875.87 ms/frame |
+| Processing throughput | 0.53 frames/s |
+| Wall-loop throughput | 0.53 frames/s |
 
 Timing includes Gaussian smoothing, Sobel analysis, feature detection/tracking
 and drawing. Processing time excludes decoding/resizing, video encoding and

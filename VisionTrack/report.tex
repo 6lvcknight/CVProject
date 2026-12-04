@@ -1,0 +1,248 @@
+% ----------
+% A LaTeX template for course project reports
+% 
+% This template is modified from "Tech Report ala MIT AI Lab (1981)" at
+% https://www.overleaf.com/project/656caa4dd73fa6eccc721c45
+% ----------
+\documentclass[12pt, letterpaper, twoside]{article}
+\usepackage{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[runin]{abstract}
+\usepackage{titling}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{helvet}
+\usepackage{csquotes}
+\usepackage{graphicx}
+\usepackage{blindtext}
+\usepackage{parskip}
+\usepackage{etoolbox}
+\usepackage{url}
+
+
+\input{preamble.tex}
+
+% ----------
+% Variables
+% ----------
+
+\title{\textbf{Computer Vision Course Project: \\VisionTrack}} % Full title of your tech report
+\runningtitle{VisionTrack} % Short title
+\author{Folu Aderibigbe \and Nathaniel Dizon} % Full list of authors
+\runningauthor{Aderibigbe and Dizon} % Short list of authors
+\affiliation{Ontario Tech University} % Affiliation e.g. University or Company
+\department{Faculty of Science, Computer Science} % Department or Office
+\memoid{} % Project group ID that were shared with the class earlier.
+\theyear{2026} % year of the tech report
+\mydate{December  6, 2026} %the date
+
+
+% ----------
+% actual document
+% ----------
+\begin{document}
+\maketitle
+
+\begin{abstract}
+    \noindent
+    
+    Our project's goal is to process video footage, detect important visual features, and track their movements across consecutive frames of the video. We wanted to demonstrate some of the concepts learned throughout the course in combination. We've implemented a processing pipeline that runs convolution, Gaussian filtering, Sobel gradients, image pyramids, Shi-Tomasi point of interest detection, and Lucas-Kanade optical flow estimation in combination to track features through an video. 
+
+    % Uncomment the following to add keywords as needed
+    % \keywords{Keyword1, Keyword2, Keyword3}
+\end{abstract}
+
+\vspace{2.5cm}
+
+% Uncomment the following to add thanks.
+% {\footnotesize
+%     \noindent
+%     Special thanks to \textbf{Person 1} and \textbf{Affiliation A} for financial support for this project.
+% }
+
+\thispagestyle{firstpage}
+
+\pagebreak
+
+% ----------
+% End of first page
+% ----------
+
+\newgeometry{} % Redefine geometries (normal margins)
+
+\section{Introduction}
+\label{sec:intro}
+At the beginning of the project, we set out to implement and apply topics learned throughout the course to track noteable features as they move through a scene across frames of a video. The course concepts that we chose to implement in our pipeline are convolution, Gaussian filtering, Sobel gradients, image pyramids, Shi-Tomasi corner detection, and Lucas-Kanade optical flow estimation. 
+
+\section{Method}
+The method we used to process the frames of a video are as follows:
+
+\begin{enumerate}
+\item Frames of the video are decoded and resized to a resolution of 640$\times$360 pixels, and converted into grayscale using OpenCV. 
+
+\item Generate a 5$\times$5 Gaussian kernel and separate it into a 1$\times$5 and 5$\times$1 kernel. Then apply both kernels to the frame using convolution. 
+
+\item Apply sobel derivatives to the frame using convolution. The resulting gradient map is used to compute gradient magnitude and gradient angle/direction using NumPy. 
+
+\item Run Shi-Tomasi corner detection on the frame to pick up to 200 points of interest that are potentially trackable between frames. 
+
+\item Our implementation of Lucas-Kanade optical flow uses a 21$\times$21 window with three lower pyramid levels to track the flow of the points previously chosen between video frames. 
+
+\item Failed, out of frame, and inconsistant matching between the two frames are rejected at this step. The backward pass must recover the old point within 1 pixel. Assign stable IDs, retain the last 30 positions and replenish features every 10 frames, or when empty.
+
+\item Lastly, point trajectories are rendered over the video and exported as an MP4 that includes each frame's points tracked and timings. 
+
+\end{enumerate}
+
+\section{Evaluation Setup}
+Input: the first 150 frames of the existing local \verb|traffic-short.mp4|, prepared as \verb|data/sample_video.mp4| at 29.966 frames per second. No synthetic scene replaces this video. The original source creator/license is unverified, so public distribution should use licensed footage.
+
+Numerical references use float64 and reflect-101 padding. The convolution
+reference flips its asymmetric kernel because \verb|filter2D| correlates. Sobel
+derivatives use matching signs; pyramid comparisons use identical binomial
+weights and sampling. The pass tolerance is absolute 1e-9 plus relative 1e-12.
+
+Environment measured: OpenCV 5.0.0, NumPy 2.5.2.
+These values describe the recorded execution, rather than every supported
+environment. The notebooks and JSON contain the run's actual settings.
+
+\section{Numerical Results}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Component & MAE & Max error & Passed \\
+\midrule
+Convolution & $0.000 \times 10^{0}$ & $0.000 \times 10^{0}$ & Yes \\
+Gaussian blur & $1.620 \times 10^{-14}$ & $1.137 \times 10^{-13}$ & Yes \\
+Sobel X & $0.000 \times 10^{0}$ & $0.000 \times 10^{0}$ & Yes \\
+Sobel Y & $0.000 \times 10^{0}$ & $0.000 \times 10^{0}$ & Yes \\
+Pyramid level 1 & $0.000 \times 10^{0}$ & $0.000 \times 10^{0}$ & Yes \\
+Pyramid level 2 & $0.000 \times 10^{0}$ & $0.000 \times 10^{0}$ & Yes \\
+Pyramid level 3 & $0.000 \times 10^{0}$ & $0.000 \times 10^{0}$ & Yes \\
+\bottomrule
+\end{tabular}
+\caption{Numerical comparison results.}
+\label{tab:numerical-results}
+\end{table}
+
+All seven comparisons passed in this run. Very small Gaussian differences
+come from floating-point operation ordering. This checks implementation
+agreement under matched conventions, not perceptual quality or object identity.
+
+\section{Tracking and Runtime Results}
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Measurement & Recorded result \\
+\midrule
+Frames processed & 150 \\
+Mean active features & 188.55 \\
+Feature IDs created & 436 \\
+Accepted transitions & 27846 \\
+Attempted transitions & 28091 \\
+Weighted retention & 99.13\% \\
+Mean processing time & 1883.01 ms/frame \\
+95th percentile processing time & 2875.87 ms/frame \\
+Processing throughput & 0.53 frames/s \\
+Wall-loop throughput & 0.53 frames/s \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Tracking and runtime measurements for the recorded run.}
+\label{tab:tracking-runtime}
+\end{center}
+
+Timing includes Gaussian smoothing, Sobel analysis, feature detection/tracking
+and drawing. Processing time excludes decoding/resizing, video encoding and
+final export generation. Wall-loop throughput includes loop I/O, but excludes
+final plots and report creation. These are one machine's measurements; load
+and hardware affect the result.
+
+Retention divides accepted transitions by attempted transitions across the
+clip. New corner detections do not count as accepted transitions. Static
+background features contribute to retention, so the high value does not
+establish accurate car tracking. No labeled real-video correspondences were
+provided, so real-world motion accuracy is not claimed.
+
+\section{Verification}
+Thirteen automated tests pass. They check numerical agreement on odd, even
+and singleton images; true convolution using an impulse; Gaussian properties
+and separability; Sobel sign on a ramp; pyramid shapes; pinhole geometry
+against OpenCV; invalid inputs; a controlled (3, 2)-pixel translation with
+median displacement tolerance 0.1 pixels; blank frames and recovery; and
+decoded video, CSV and image exports. All five notebooks were also executed
+from fresh kernels, with no error outputs, and their plots/previews saved.
+
+Reproduce from the project directory after activating an environment:
+
+\begin{verbatim}
+python -m unittest discover -s tests -v
+python tools/execute_notebooks.py
+python tools/write_report.py
+\end{verbatim}
+
+This report is a snapshot. Rerunning the pipeline changes \verb|evaluation.json|;
+rerun \verb|tools/write_report.py| to update the markdown report's recorded measurements.
+
+\section{Limitations and Extensions}
+Corners track scene texture, including stationary backgrounds. This is not
+vehicle detection, instance tracking, traffic counting, or physical speed
+measurement. The pinhole demo assumes ideal intrinsics without distortion.
+LK can fail under occlusion, large motion, repeated patterns, illumination
+changes or cuts. Periodic redetection gives fresh IDs rather than reconnecting
+objects after occlusion. Frames without corners return no tracks safely.
+
+Useful next experiments include changing blur strength and LK window size,
+comparing redetection intervals on the same frame range, testing night footage,
+and evaluating against annotated correspondences. Vehicle-specific tracking
+would require an additional detector and labeled evaluation.
+
+\section{References}
+
+\begin{itemize}
+\item Supplied \textit{Computer Vision Project Proposal.docx}.
+\item OpenCV optical flow tutorial:\newline
+  \url{https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html}.
+\item OpenCV image filtering reference: \newline
+\url{https://docs.opencv.org/4.x/d4/d86/group__imgproc__filter.html}.
+\end{itemize}
+
+% \section{Conclusions}
+% \label{sec:conc}
+
+% Tech Report writing is an art.
+
+% Uncomment following to add an acknowledgement section
+% \section*{Acknowledgements}
+
+% Thanks again to \textbf{Person 1} and \textbf{Affiliation A} for their financial support.
+
+% ----------
+% Bibliography
+% ----------
+
+% Uncomment the following and add your references into biblio.bib file
+% \bibliography{./biblio.bib}
+% \bibliographystyle{abbrv}
+
+% \appendix
+
+% \section{An appendix}
+
+% \blindtext % Delete this line.  It just creates some text for display purposes.
+
+% \section{Another appendix}
+
+% \subsection*{Subsectioning in appendix}
+
+% Some more text, and a list:
+
+% \blindenumerate % Delete this line.  It just creates some text for display purposes.
+
+\end{document}
+
+% ----------

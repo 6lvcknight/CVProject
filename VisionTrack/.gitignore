@@ -4,3 +4,8 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 .mplconfig/
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.log

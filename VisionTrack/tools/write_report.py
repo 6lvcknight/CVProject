@@ -159,7 +159,7 @@ would require an additional detector and labeled evaluation.
 - [OpenCV optical flow tutorial](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html).
 - [OpenCV image filtering reference](https://docs.opencv.org/4.x/d4/d86/group__imgproc__filter.html).
 """
-    (ROOT / "REPORT.md").write_text(report)
+    (ROOT / "REPORT.md").write_text(report, encoding="utf-8")
     print("Wrote REPORT.md from outputs/evaluation.json")
 
 
