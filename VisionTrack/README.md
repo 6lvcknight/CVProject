@@ -2,62 +2,37 @@
 
 **Computer Vision Feature Detection and Motion Tracking**
 
-A complete implementation of the supplied project proposal: five Jupyter
+A complete implementation of the supplied project proposal: a single Jupyter
 notebooks, six algorithms implemented with NumPy, OpenCV corner detection and
 sparse optical flow, an annotated traffic video, and reproducible evaluation.
-Start with [the final demo](notebooks/05_final_demo.ipynb) to see the complete
-pipeline. Saved notebook outputs can be viewed without running the code.
+Start with [the demo](notebooks/project.ipynb) to see the complete
+pipeline.
 
 ![Pipeline overview](outputs/comparisons/pipeline_overview.png)
 
 ## Run using your existing course environment
 
-From the **Computer Vision** course folder:
+From the folder:
 
 ```bash
-cd Project/VisionTrack
-../../cv-venv/bin/python -m notebook notebooks/05_final_demo.ipynb
+cd VisionTrack/notebooks
 ```
 
-In Jupyter, select **Kernel → Restart Kernel and Run All Cells** to reproduce
+Open the Jupyter, select **Kernel → Restart Kernel and Run All Cells** to reproduce
 the demo. The code needs Python 3.10 or newer and the packages below. It does
 not need a GPU, an API key, training data, or model downloads.
 
-Run without Jupyter from the same project folder:
-
-```bash
-../../cv-venv/bin/python run_demo.py
-../../cv-venv/bin/python -m unittest discover -s tests -v
-```
-
-## Set up on another machine
-
-From the `VisionTrack` folder on macOS/Linux:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m notebook notebooks/05_final_demo.ipynb
-```
-
-On Windows, activate with `.venv\Scripts\activate` instead. Choose the kernel
-belonging to the environment where the requirements were installed. On a
-machine without a display, the CLI can use `MPLBACKEND=Agg`.
-
 ## Notebook guide
 
-| Notebook | Demonstration |
+| Chapter | Demonstration |
 |---|---|
-| [01_camera_geometry](notebooks/01_camera_geometry.ipynb) | Pinhole projection, wireframe cube, rotation/translation, focal length and depth |
-| [02_image_filtering](notebooks/02_image_filtering.ipynb) | True convolution, Gaussian weights, noise reduction, separable filtering |
-| [03_edges_and_pyramids](notebooks/03_edges_and_pyramids.ipynb) | Signed Sobel derivatives, magnitude, orientation, four pyramid levels |
-| [04_feature_tracking](notebooks/04_feature_tracking.ipynb) | Corner detection, stable track IDs, trajectories, survival and blank frames |
-| [05_final_demo](notebooks/05_final_demo.ipynb) | Complete video pipeline, exports, numerical results and measured runtime |
+| 01 Camera Geometry | Pinhole projection, wireframe cube, rotation/translation, focal length and depth |
+| 02 Convolution and Gaussian filtering | True convolution, Gaussian weights, noise reduction, separable filtering |
+| 03 Edges and image pyramids| Signed Sobel derivatives, magnitude, orientation, four pyramid levels |
+| 04 Feature detection and motion tracking | Corner detection, stable track IDs, trajectories, survival and blank frames |
+| 05 Complete project demonstration | Complete video pipeline, exports, numerical results and measured runtime |
 
-Each notebook runs independently. `src/` holds the implementations so they can
-be reused and tested. Notebooks explain the equations, conventions, parameters,
-results and limitations; their processing calls use those source modules.
+`src/` holds the implementations so they can be reused and tested. The notebook explains the equations, conventions, parameters, results and limitations; their processing calls use those source modules.
 
 ## Pipeline and implementation ownership
 
@@ -164,25 +139,6 @@ Sobel, tracking and drawing, with video I/O excluded from `processing_ms`.
 Wall-loop throughput includes loop I/O. Final plot/report generation is excluded
 from both timing definitions. Hardware and system load affect timings.
 
-The tests cover OpenCV agreement, odd/even/singleton shapes, an impulse
-convolution, separable filtering, derivative sign, perspective geometry,
-invalid inputs, known (3, 2)-pixel translation, featureless/recovered frames,
-and decoded end-to-end exports. Run them with:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-To execute all notebooks and save their outputs using the active interpreter:
-
-```bash
-python tools/execute_notebooks.py
-```
-
-This starts local Jupyter kernels; it needs permission to use localhost ports.
-`python tools/build_notebooks.py` regenerates notebook source and **clears saved
-outputs**; use it only when intentionally rebuilding the teaching notebooks.
-
 ## Limitations
 
 This is sparse visual-feature tracking. Points can belong to stationary roads,
@@ -194,8 +150,6 @@ accurate vehicle motion. A labeled tracking benchmark is needed to quantify
 real-world accuracy; the synthetic translation test provides a controlled check.
 
 ## References
-
-- The supplied **Computer Vision Project Proposal.docx** defines project scope.
 - [OpenCV optical flow tutorial](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html)
   for Shi–Tomasi and pyramidal Lucas–Kanade usage.
 - [OpenCV image filtering API](https://docs.opencv.org/4.x/d4/d86/group__imgproc__filter.html)
