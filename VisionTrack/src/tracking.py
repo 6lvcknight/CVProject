@@ -18,7 +18,7 @@ class TrackingConfig:
     gaussian_size: int = 5
     gaussian_sigma: float = 1.2
     window_size: int = 21
-    pyramid_levels: int = 3  # OpenCV maxLevel: levels 0 through 3
+    pyramid_levels: int = 3 
     forward_backward_threshold: float = 1.0
     redetect_interval: int = 10
     trail_length: int = 30
