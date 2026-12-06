@@ -148,6 +148,5 @@ would require an additional detector and labeled evaluation.
 
 ## References
 
-- Supplied `Computer Vision Project Proposal.docx`.
 - [OpenCV optical flow tutorial](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html).
 - [OpenCV image filtering reference](https://docs.opencv.org/4.x/d4/d86/group__imgproc__filter.html).
